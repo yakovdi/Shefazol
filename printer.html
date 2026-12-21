@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>שפע זול – תחנת הדפסה</title>
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css?v=1.3.0">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css?v=1.3.1">
 <style>
 .wrap{max-width:520px;margin:0 auto;padding:14px}
 .panel{background:#fffffff5;border-radius:18px;padding:16px;box-shadow:0 3px 12px #0002;margin-bottom:12px}
@@ -25,15 +25,15 @@
  <div id="st" class="panel" hidden><div id="state" class="ok">🟢 התחנה פעילה וממתינה להזמנות</div>
   <p style="margin:6px 0;color:#555">יש להשאיר את החלון הזה פתוח במחשב שמחובר למדפסת הקופה.</p><ul id="log"></ul></div>
 </div>
-<footer class="made">נוצר ע״י Flytech <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></footer>
+<footer class="made"><a id="credit" href="#" target="_blank" rel="noopener">נוצר ע״י Flytech <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></a></footer>
 <div id="print"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js?v=1.3.0"></script>
+<script src="config.js?v=1.3.1"></script>
 <script>
 firebase.initializeApp(firebaseConfig);const db=firebase.firestore(),auth=firebase.auth();
-const $=id=>document.getElementById(id);$('ver').textContent=APP_VERSION;
+const $=id=>document.getElementById(id);$('ver').textContent=APP_VERSION;$('credit').href=creditHref();
 const TS=()=>firebase.firestore.FieldValue.serverTimestamp();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function login(){auth.signInWithEmailAndPassword($('em').value,$('pw').value).catch(()=>$('le').textContent='פרטי כניסה שגויים')}

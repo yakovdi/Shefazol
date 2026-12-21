@@ -11,4 +11,8 @@ const WORKERS = [
   { name: "עובד 2", phone: "972504627499" }
 ];
 const STORE_NAME = "שפע זול";
-const APP_VERSION = "1.3.0";
+const APP_VERSION = "1.3.1";
+// וואטסאפ ליוצר (קרדיט בתחתית הדפים). בפורמט בינלאומי, בלי + ובלי 0 בהתחלה, לדוגמה "972501234567"
+const CREATOR_PHONE = "";
+const CREDIT_MSG = "שלום, ראיתי את מערכת ההזמנות של שפע זול ואני מעוניין/ת בפיתוח אפליקציה עבור העסק שלי. אשמח לשיחה ולפרטים נוספים 🙂";
+function creditHref(){return "https://wa.me/"+CREATOR_PHONE+"?text="+encodeURIComponent(CREDIT_MSG)}

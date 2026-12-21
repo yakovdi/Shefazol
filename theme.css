@@ -9,3 +9,4 @@ input,select,textarea,button{font:inherit}
 .made{text-align:center;padding:18px 10px 24px;color:#5d6b62;font-size:13px;font-weight:600}
 .made svg{width:16px;height:16px;vertical-align:-3px;fill:currentColor;margin-right:3px}
 @media print{.made{display:none}}
+.made a{color:inherit;text-decoration:none}.made a:active{opacity:.6}
