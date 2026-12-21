@@ -1,25 +1,41 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ניהול הזמנות</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>שפע זול – ניהול הזמנות</title>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css">
 <style>
-:root{--g:#2e7d32}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;background:#f1f3f0;color:#222}
-header{background:var(--g);color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-header h1{font-size:19px;margin:0;flex:1}
-select,input,button{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid #bbb}
-button{cursor:pointer;background:#fff}
-main{max-width:900px;margin:0 auto;padding:12px}
-.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;border-right:8px solid #1565c0}
-.card.work{border-color:#ef6c00}.card.closed{border-color:#9e9e9e;opacity:.75}
-.top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+main{max-width:760px;margin:0 auto;padding:12px 12px 100px}
+.login{max-width:340px;margin:50px auto;background:#fffffff2;border-radius:22px;padding:24px;text-align:center;box-shadow:0 8px 28px #0003}
+.login img{width:88px;border-radius:24px}.login h2{margin:8px 0 14px;color:var(--g)}
+.login input,.fld{width:100%;padding:12px;border:2px solid #cfe3d0;border-radius:12px;margin-bottom:10px;background:#fff}
+.btn{border:0;border-radius:12px;padding:11px 14px;font-weight:700;background:#fff;box-shadow:0 1px 4px #0003;cursor:pointer}
+.btn.main{background:linear-gradient(135deg,var(--g2),var(--g));color:#fff;width:100%;font-size:17px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}
+.chip{white-space:nowrap;border:0;border-radius:20px;padding:8px 14px;background:#fffffff0;font-weight:700;box-shadow:0 1px 4px #0002}
+.chip.on{background:var(--g);color:#fff}
+.chip i{font-style:normal;background:#0002;border-radius:10px;padding:0 7px;margin-right:4px;font-size:13px}
+.card{background:#fffffff5;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 3px 12px #0002;border-right:8px solid #1e88e5}
+.card.work{border-color:#fb8c00}.card.closed{border-color:#9e9e9e;opacity:.8}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .num{font-size:22px;font-weight:800}.dt{color:#666;font-size:14px}
-.items{white-space:pre-wrap;background:#fafafa;border:1px solid #e3e3e3;border-radius:8px;padding:10px;margin:10px 0;font-size:17px}
-.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
-.wa{background:#25d366;color:#fff;border:0}.pr{background:#333;color:#fff;border:0}
-#login{max-width:320px;margin:60px auto;display:flex;flex-direction:column;gap:10px;padding:16px}
+.who{margin-top:6px;line-height:1.6}
+.items{white-space:pre-wrap;background:#f7faf5;border:1px solid #dfe9db;border-radius:12px;padding:10px;margin:10px 0;font-size:17px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.seg{display:flex;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px #0003}
+.seg button{border:0;padding:9px 12px;background:#fff;font-weight:700}
+.seg button.on[data-s=new]{background:#1e88e5;color:#fff}.seg button.on[data-s=work]{background:#fb8c00;color:#fff}.seg button.on[data-s=closed]{background:#757575;color:#fff}
+.code{width:110px;padding:9px;border:2px solid #cfe3d0;border-radius:10px}
+.wa{background:#25d366;color:#fff}.pr{background:#37474f;color:#fff}
+.tabs{position:fixed;bottom:0;right:0;left:0;background:#fff;display:flex;box-shadow:0 -2px 12px #0003;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+.tabs button{flex:1;border:0;background:none;padding:9px 4px 7px;font-size:13px;font-weight:700;color:#78807a;position:relative}
+.tabs button span{display:block;font-size:24px}.tabs button.on{color:var(--g)}
+.badge{position:absolute;top:4px;right:calc(50% - 26px);background:#e53935;color:#fff;border-radius:10px;font-size:12px;padding:0 6px}
+.panel{background:#fffffff5;border-radius:18px;padding:16px;box-shadow:0 3px 12px #0002;margin-bottom:12px}
+.panel h3{margin:0 0 10px}.panel p.h{margin:0 0 12px;color:#666;font-size:14px}
+.wrow{display:flex;gap:6px;margin-bottom:8px}.wrow input{margin:0}.wrow .fld{margin:0}
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#263238;color:#fff;padding:10px 18px;border-radius:20px;z-index:9}
 #print{display:none}
-@media print{body>*:not(#print){display:none!important}#print{display:block}}
+@media print{body>*:not(#print){display:none!important}#print{display:block}body{background:#fff}}
 #print{font-family:Arial,sans-serif;direction:rtl}
 #print .big{font-size:30px;font-weight:800;line-height:1.3;margin-bottom:8px}
 #print ul{margin:0 0 8px;padding-right:22px}#print li{font-size:26px;font-weight:800;list-style:disc}
@@ -27,13 +43,35 @@ main{max-width:900px;margin:0 auto;padding:12px}
 #print p{margin:4px 0;font-size:16px}
 body.thermal #print .big{font-size:22px}body.thermal #print li{font-size:20px}body.thermal #print .it{font-size:15px}body.thermal #print p{font-size:13px}
 </style><style id="pg"></style></head><body>
-<div id="login"><h2>כניסת בעל העסק</h2><input id="em" type="email" placeholder="אימייל"><input id="pw" type="password" placeholder="סיסמה"><button onclick="login()">כניסה</button><div id="le" style="color:#b00020"></div></div>
+<div id="login" class="login"><img src="logo.svg" alt=""><h2>שפע זול – כניסת בעל העסק</h2>
+<input id="em" type="email" placeholder="אימייל"><input id="pw" type="password" placeholder="סיסמה">
+<button class="btn main" onclick="login()">כניסה</button><div id="le" style="color:#b00020;margin-top:8px"></div></div>
+
 <div id="app" hidden>
-<header><h1>הזמנות</h1>
-<select id="flt"><option value="active">פתוחות (חדש + בעבודה)</option><option value="new">חדש</option><option value="work">בעבודה</option><option value="closed">סגור</option><option value="all">הכול</option></select>
-<select id="mode" title="סוג מדפסת"><option value="a4">מדפסת רגילה (A4)</option><option value="thermal">מדפסת קופה (80 מ״מ)</option></select>
-<button onclick="firebase.auth().signOut()">יציאה</button></header>
-<main id="list"></main></div>
+<header class="bar"><img src="logo.svg" alt=""><div><b>שפע זול</b><small>ניהול הזמנות</small></div></header>
+<main>
+ <section id="t-orders">
+  <input id="q" class="fld" type="search" placeholder="🔍 חיפוש לפי שם, טלפון, מספר או קוד לקוח">
+  <div class="chips" id="chips"></div><div id="list"></div>
+ </section>
+ <section id="t-workers" hidden>
+  <div class="panel"><h3>👷 עובדים</h3><p class="h">העובדים שמקבלים הזמנות בוואטסאפ. מספר שמתחיל ב-0 יומר אוטומטית לפורמט בינלאומי.</p>
+   <div id="wl"></div>
+   <div class="row"><button class="btn" onclick="addW()">➕ הוספת עובד</button></div>
+   <div class="row"><button class="btn main" onclick="saveW()">שמירה</button></div></div>
+ </section>
+ <section id="t-settings" hidden>
+  <div class="panel"><h3>🖨️ הדפסה</h3><p class="h">סוג המדפסת. את המדפסת עצמה בוחרים בחלון ההדפסה של הדפדפן.</p>
+   <select id="mode" class="fld"><option value="a4">מדפסת רגילה (A4)</option><option value="thermal">מדפסת קופה (80 מ״מ)</option></select></div>
+  <div class="panel"><h3>🔗 קישור להזמנות</h3><p class="h">הקישור ללקוחות:</p><input class="fld" id="lnk" readonly onclick="this.select()"></div>
+  <div class="panel"><button class="btn" onclick="firebase.auth().signOut()">יציאה מהמערכת</button></div>
+ </section>
+</main>
+<nav class="tabs">
+ <button data-t="orders" class="on"><span>📋</span>הזמנות<i class="badge" id="bd" hidden></i></button>
+ <button data-t="workers"><span>👷</span>עובדים</button>
+ <button data-t="settings"><span>⚙️</span>הגדרות</button>
+</nav></div>
 <div id="print"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -43,54 +81,79 @@ body.thermal #print .big{font-size:22px}body.thermal #print li{font-size:20px}bo
 firebase.initializeApp(firebaseConfig);const db=firebase.firestore(),auth=firebase.auth();
 const $=id=>document.getElementById(id);
 const ST={new:'חדש',work:'בעבודה',closed:'סגור'};
-let orders=[],unsub=null,first=true;
+let orders=[],workers=WORKERS.map(w=>({...w})),draft=null,unsubs=[],first=true,flt='open';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2200)}
 function login(){auth.signInWithEmailAndPassword($('em').value,$('pw').value).catch(()=>$('le').textContent='פרטי כניסה שגויים')}
 auth.onAuthStateChanged(u=>{
-  $('login').hidden=!!u;$('app').hidden=!u;
-  if(unsub){unsub();unsub=null}
-  if(u){unsub=db.collection('orders').orderBy('createdAt','desc').limit(300).onSnapshot(s=>{
+  $('login').hidden=!!u;$('app').hidden=!u;unsubs.forEach(f=>f());unsubs=[];
+  if(!u)return;first=true;
+  unsubs.push(db.collection('orders').orderBy('createdAt','desc').limit(300).onSnapshot(s=>{
     if(!first&&s.docChanges().some(c=>c.type==='added'))beep();first=false;
-    orders=s.docs.map(d=>({id:d.id,...d.data()}));render()})}
+    orders=s.docs.map(d=>({id:d.id,...d.data()}));render()}));
+  unsubs.push(db.doc('settings/workers').onSnapshot(s=>{
+    if(s.exists)workers=s.data().list||[];draftFromWorkers();renderW();render()}));
 });
 function beep(){try{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start();setTimeout(()=>o.stop(),300)}catch(e){}}
 const fmt=o=>{const d=o.createdAt?o.createdAt.toDate():new Date();return d.toLocaleDateString('he-IL')+' '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})};
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* tabs */
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['orders','workers','settings'].forEach(t=>$('t-'+t).hidden=t!==b.dataset.t)});
+/* orders */
 function render(){
-  if(document.activeElement&&document.activeElement.classList.contains('code'))return;
-  const f=$('flt').value;
-  const l=orders.filter(o=>f==='all'||(f==='active'?o.status!=='closed':o.status===f));
+  const act=document.activeElement;if(act&&act.classList.contains('code'))return;
+  const cnt={new:0,work:0,closed:0};orders.forEach(o=>cnt[o.status]++);
+  $('bd').hidden=!cnt.new;$('bd').textContent=cnt.new;
+  $('chips').innerHTML=[['open','פתוחות',cnt.new+cnt.work],['new','חדש',cnt.new],['work','בעבודה',cnt.work],['closed','סגור',cnt.closed],['all','הכול',orders.length]]
+   .map(([k,l,n])=>`<button class="chip${flt===k?' on':''}" onclick="flt='${k}';render()">${l}<i>${n}</i></button>`).join('');
+  const q=$('q').value.trim().toLowerCase();
+  const l=orders.filter(o=>(flt==='all'||(flt==='open'?o.status!=='closed':o.status===flt))&&(!q||[o.name,o.phone,o.number,o.customerCode,o.addr].join(' ').toLowerCase().includes(q)));
   $('list').innerHTML=l.length?l.map(o=>`<div class="card ${o.status}">
-  <div class="top"><span class="num">הזמנה #${o.number}</span><span class="dt">${fmt(o)}</span></div>
-  <div class="row"><b>${esc(o.name)}</b> · ${esc(o.phone)} · ${esc(o.addr)}</div>
-  ${o.notes?`<div class="row">הערות: ${esc(o.notes)}</div>`:''}
+  <div class="top"><span class="num">#${o.number}</span><span class="dt">${fmt(o)}</span></div>
+  <div class="who"><b>${esc(o.name)}</b> · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br>📍 ${esc(o.addr)}${o.notes?`<br>📝 ${esc(o.notes)}`:''}</div>
   <div class="items">${esc(o.items)}</div>
-  <div class="row">
-   <input class="code" size="8" placeholder="קוד לקוח" value="${esc(o.customerCode)}" onchange="setCode('${o.id}',this.value)">
-   <select onchange="setSt('${o.id}',this.value)">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${o.status===k?' selected':''}>${v}</option>`).join('')}</select>
-   ${WORKERS.map((w,i)=>`<button class="wa" onclick="wa('${o.id}',${i})">וואטסאפ ל${esc(w.name)}</button>`).join('')}
-   <button class="pr" onclick="prn('${o.id}')">הדפסה</button>
-  </div></div>`).join(''):'<p style="text-align:center;color:#777">אין הזמנות</p>';
+  <div class="row"><div class="seg">${Object.entries(ST).map(([k,v])=>`<button data-s="${k}" class="${o.status===k?'on':''}" onclick="setSt('${o.id}','${k}')">${v}</button>`).join('')}</div>
+   <input class="code" placeholder="קוד לקוח" value="${esc(o.customerCode)}" onchange="setCode('${o.id}',this.value)"></div>
+  <div class="row">${workers.map((w,i)=>`<button class="btn wa" onclick="wa('${o.id}',${i})">💬 ${esc(w.name)}</button>`).join('')}
+   <button class="btn pr" onclick="prn('${o.id}')">🖨️ הדפסה</button></div></div>`).join(''):'<p style="text-align:center;color:#666;margin-top:40px">אין הזמנות להצגה</p>';
 }
-$('flt').onchange=render;
+$('q').oninput=render;
 const get=id=>orders.find(o=>o.id===id);
 function setSt(id,v){db.doc('orders/'+id).update({status:v})}
 function setCode(id,v){
   v=v.trim();db.doc('orders/'+id).update({customerCode:v});
-  const o=get(id);if(o&&v){ // אותו קוד לכל ההזמנות הפתוחות של אותו טלפון
-    orders.filter(x=>x.phone===o.phone&&!x.customerCode&&x.id!==id).forEach(x=>db.doc('orders/'+x.id).update({customerCode:v}))}
+  const o=get(id);if(o&&v)orders.filter(x=>x.phone===o.phone&&!x.customerCode&&x.id!==id).forEach(x=>db.doc('orders/'+x.id).update({customerCode:v}));
 }
 function text(o){return `*הזמנה #${o.number}* (${fmt(o)})\n${o.customerCode?'קוד לקוח: '+o.customerCode+'\n':''}שם: ${o.name}\nטלפון: ${o.phone}\nכתובת: ${o.addr}\n${o.notes?'הערות: '+o.notes+'\n':''}\n${o.items}`}
-function wa(id,i){const o=get(id);window.open('https://wa.me/'+WORKERS[i].phone+'?text='+encodeURIComponent(text(o)),'_blank');if(o.status==='new')setSt(id,'work')}
+function wa(id,i){const o=get(id);window.open('https://wa.me/'+workers[i].phone+'?text='+encodeURIComponent(text(o)),'_blank');if(o.status==='new')setSt(id,'work')}
 function prn(id){
   const o=get(id),t=$('mode').value==='thermal';
   document.body.classList.toggle('thermal',t);
   $('pg').textContent=t?'@page{size:80mm auto;margin:2mm}':'@page{size:A4;margin:12mm}';
   $('print').innerHTML=`<ul><li><div class="big">קוד לקוח: ${esc(o.customerCode||'—')}</div></li><li><div class="big">${esc(o.name)}</div></li></ul>
-  <p><b>הזמנה #${o.number}</b> · ${fmt(o)}</p>
-  <div class="it">${esc(o.items)}</div>
+  <p><b>הזמנה #${o.number}</b> · ${fmt(o)}</p><div class="it">${esc(o.items)}</div>
   <p>טלפון: ${esc(o.phone)}</p><p>כתובת: ${esc(o.addr)}</p>${o.notes?`<p>הערות למשלוח: ${esc(o.notes)}</p>`:''}`;
   setTimeout(()=>window.print(),50);
 }
+/* workers */
+function draftFromWorkers(){if(!draft||!draft.dirty)draft={list:workers.map(w=>({...w})),dirty:false}}
+function renderW(){
+  if(!draft)draft={list:workers.map(w=>({...w})),dirty:false};
+  $('wl').innerHTML=draft.list.map((w,i)=>`<div class="wrow"><input class="fld" placeholder="שם" value="${esc(w.name)}" oninput="draft.list[${i}].name=this.value;draft.dirty=true">
+   <input class="fld" inputmode="tel" placeholder="טלפון" value="${esc(w.phone)}" oninput="draft.list[${i}].phone=this.value;draft.dirty=true">
+   <button class="btn" onclick="delW(${i})">🗑️</button></div>`).join('')||'<p class="h">אין עובדים. הוסף עובד.</p>';
+}
+function addW(){draft.list.push({name:'',phone:''});draft.dirty=true;renderW()}
+function delW(i){draft.list.splice(i,1);draft.dirty=true;renderW()}
+function normPhone(p){p=String(p).replace(/\D/g,'');return p.startsWith('0')?'972'+p.slice(1):p}
+async function saveW(){
+  const list=draft.list.map(w=>({name:w.name.trim(),phone:normPhone(w.phone)})).filter(w=>w.name||w.phone);
+  if(list.some(w=>!w.name||w.phone.length<9))return toast('יש למלא שם ומספר תקין לכל עובד');
+  try{await db.doc('settings/workers').set({list});draft.dirty=false;toast('נשמר ✓')}catch(e){toast('השמירה נכשלה — בדוק את כללי Firestore')}
+}
+/* settings */
 try{$('mode').value=localStorage.getItem('pm')||'a4'}catch(e){}
 $('mode').onchange=()=>{try{localStorage.setItem('pm',$('mode').value)}catch(e){}};
+$('lnk').value=location.href.replace(/admin\.html.*$/,'order.html');
 </script></body></html>

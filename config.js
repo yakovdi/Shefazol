@@ -5,9 +5,9 @@ const firebaseConfig = {
   projectId: "shefa-zol",
   appId: "1:708777031872:web:eaa0c5aae0b7a1bd8b9525",
 };
-// מספרי וואטסאפ של העובדים (בפורמט בינלאומי בלי + ובלי 0 בהתחלה)
+// ברירת מחדל לעובדים. מנהלים אותם מתוך האפליקציה (לשונית עובדים)
 const WORKERS = [
   { name: "עובד 1", phone: "972525745602" },
   { name: "עובד 2", phone: "972504627499" }
 ];
-const STORE_NAME = "המכולת";
+const STORE_NAME = "שפע זול";
