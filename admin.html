@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ניהול הזמנות</title>
+<style>
+:root{--g:#2e7d32}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;background:#f1f3f0;color:#222}
+header{background:var(--g);color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:19px;margin:0;flex:1}
+select,input,button{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid #bbb}
+button{cursor:pointer;background:#fff}
+main{max-width:900px;margin:0 auto;padding:12px}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;border-right:8px solid #1565c0}
+.card.work{border-color:#ef6c00}.card.closed{border-color:#9e9e9e;opacity:.75}
+.top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.num{font-size:22px;font-weight:800}.dt{color:#666;font-size:14px}
+.items{white-space:pre-wrap;background:#fafafa;border:1px solid #e3e3e3;border-radius:8px;padding:10px;margin:10px 0;font-size:17px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.wa{background:#25d366;color:#fff;border:0}.pr{background:#333;color:#fff;border:0}
+#login{max-width:320px;margin:60px auto;display:flex;flex-direction:column;gap:10px;padding:16px}
+#print{display:none}
+@media print{body>*:not(#print){display:none!important}#print{display:block}}
+#print{font-family:Arial,sans-serif;direction:rtl}
+#print .big{font-size:30px;font-weight:800;line-height:1.3;margin-bottom:8px}
+#print ul{margin:0 0 8px;padding-right:22px}#print li{font-size:26px;font-weight:800;list-style:disc}
+#print .it{white-space:pre-wrap;font-size:18px;border-top:2px solid #000;border-bottom:2px solid #000;padding:8px 0;margin:8px 0}
+#print p{margin:4px 0;font-size:16px}
+body.thermal #print .big{font-size:22px}body.thermal #print li{font-size:20px}body.thermal #print .it{font-size:15px}body.thermal #print p{font-size:13px}
+</style><style id="pg"></style></head><body>
+<div id="login"><h2>כניסת בעל העסק</h2><input id="em" type="email" placeholder="אימייל"><input id="pw" type="password" placeholder="סיסמה"><button onclick="login()">כניסה</button><div id="le" style="color:#b00020"></div></div>
+<div id="app" hidden>
+<header><h1>הזמנות</h1>
+<select id="flt"><option value="active">פתוחות (חדש + בעבודה)</option><option value="new">חדש</option><option value="work">בעבודה</option><option value="closed">סגור</option><option value="all">הכול</option></select>
+<select id="mode" title="סוג מדפסת"><option value="a4">מדפסת רגילה (A4)</option><option value="thermal">מדפסת קופה (80 מ״מ)</option></select>
+<button onclick="firebase.auth().signOut()">יציאה</button></header>
+<main id="list"></main></div>
+<div id="print"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+firebase.initializeApp(firebaseConfig);const db=firebase.firestore(),auth=firebase.auth();
+const $=id=>document.getElementById(id);
+const ST={new:'חדש',work:'בעבודה',closed:'סגור'};
+let orders=[],unsub=null,first=true;
+function login(){auth.signInWithEmailAndPassword($('em').value,$('pw').value).catch(()=>$('le').textContent='פרטי כניסה שגויים')}
+auth.onAuthStateChanged(u=>{
+  $('login').hidden=!!u;$('app').hidden=!u;
+  if(unsub){unsub();unsub=null}
+  if(u){unsub=db.collection('orders').orderBy('createdAt','desc').limit(300).onSnapshot(s=>{
+    if(!first&&s.docChanges().some(c=>c.type==='added'))beep();first=false;
+    orders=s.docs.map(d=>({id:d.id,...d.data()}));render()})}
+});
+function beep(){try{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start();setTimeout(()=>o.stop(),300)}catch(e){}}
+const fmt=o=>{const d=o.createdAt?o.createdAt.toDate():new Date();return d.toLocaleDateString('he-IL')+' '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function render(){
+  if(document.activeElement&&document.activeElement.classList.contains('code'))return;
+  const f=$('flt').value;
+  const l=orders.filter(o=>f==='all'||(f==='active'?o.status!=='closed':o.status===f));
+  $('list').innerHTML=l.length?l.map(o=>`<div class="card ${o.status}">
+  <div class="top"><span class="num">הזמנה #${o.number}</span><span class="dt">${fmt(o)}</span></div>
+  <div class="row"><b>${esc(o.name)}</b> · ${esc(o.phone)} · ${esc(o.addr)}</div>
+  ${o.notes?`<div class="row">הערות: ${esc(o.notes)}</div>`:''}
+  <div class="items">${esc(o.items)}</div>
+  <div class="row">
+   <input class="code" size="8" placeholder="קוד לקוח" value="${esc(o.customerCode)}" onchange="setCode('${o.id}',this.value)">
+   <select onchange="setSt('${o.id}',this.value)">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${o.status===k?' selected':''}>${v}</option>`).join('')}</select>
+   ${WORKERS.map((w,i)=>`<button class="wa" onclick="wa('${o.id}',${i})">וואטסאפ ל${esc(w.name)}</button>`).join('')}
+   <button class="pr" onclick="prn('${o.id}')">הדפסה</button>
+  </div></div>`).join(''):'<p style="text-align:center;color:#777">אין הזמנות</p>';
+}
+$('flt').onchange=render;
+const get=id=>orders.find(o=>o.id===id);
+function setSt(id,v){db.doc('orders/'+id).update({status:v})}
+function setCode(id,v){
+  v=v.trim();db.doc('orders/'+id).update({customerCode:v});
+  const o=get(id);if(o&&v){ // אותו קוד לכל ההזמנות הפתוחות של אותו טלפון
+    orders.filter(x=>x.phone===o.phone&&!x.customerCode&&x.id!==id).forEach(x=>db.doc('orders/'+x.id).update({customerCode:v}))}
+}
+function text(o){return `*הזמנה #${o.number}* (${fmt(o)})\n${o.customerCode?'קוד לקוח: '+o.customerCode+'\n':''}שם: ${o.name}\nטלפון: ${o.phone}\nכתובת: ${o.addr}\n${o.notes?'הערות: '+o.notes+'\n':''}\n${o.items}`}
+function wa(id,i){const o=get(id);window.open('https://wa.me/'+WORKERS[i].phone+'?text='+encodeURIComponent(text(o)),'_blank');if(o.status==='new')setSt(id,'work')}
+function prn(id){
+  const o=get(id),t=$('mode').value==='thermal';
+  document.body.classList.toggle('thermal',t);
+  $('pg').textContent=t?'@page{size:80mm auto;margin:2mm}':'@page{size:A4;margin:12mm}';
+  $('print').innerHTML=`<ul><li><div class="big">קוד לקוח: ${esc(o.customerCode||'—')}</div></li><li><div class="big">${esc(o.name)}</div></li></ul>
+  <p><b>הזמנה #${o.number}</b> · ${fmt(o)}</p>
+  <div class="it">${esc(o.items)}</div>
+  <p>טלפון: ${esc(o.phone)}</p><p>כתובת: ${esc(o.addr)}</p>${o.notes?`<p>הערות למשלוח: ${esc(o.notes)}</p>`:''}`;
+  setTimeout(()=>window.print(),50);
+}
+try{$('mode').value=localStorage.getItem('pm')||'a4'}catch(e){}
+$('mode').onchange=()=>{try{localStorage.setItem('pm',$('mode').value)}catch(e){}};
+</script></body></html>

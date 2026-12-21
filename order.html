@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>הזמנה</title>
+<style>
+:root{--g:#2e7d32;--bg:#f5f7f4}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;background:var(--bg);color:#222}
+header{background:var(--g);color:#fff;padding:18px;text-align:center;font-size:22px;font-weight:700}
+main{max-width:560px;margin:0 auto;padding:16px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+textarea,input{width:100%;padding:12px;font-size:17px;border:1px solid #bbb;border-radius:10px;font-family:inherit}
+textarea{min-height:200px}
+button{width:100%;margin-top:20px;padding:15px;font-size:19px;font-weight:700;background:var(--g);color:#fff;border:0;border-radius:12px}
+button:disabled{opacity:.6}
+.ok{text-align:center;padding:40px 10px}.ok b{font-size:44px;color:var(--g)}
+.err{color:#b00020;margin-top:10px;text-align:center}
+</style></head><body>
+<header id="t">הזמנה</header>
+<main>
+<form id="f">
+<label>מה להזמין?</label>
+<textarea id="items" required placeholder="לדוגמה: 2 חלב, לחם פרוס, 1 ק״ג עגבניות..."></textarea>
+<label>שם מלא</label><input id="name" required autocomplete="name">
+<label>כתובת</label><input id="addr" required autocomplete="street-address">
+<label>טלפון</label><input id="phone" type="tel" required autocomplete="tel">
+<label>הערות למשלוח</label><input id="notes">
+<button id="b">שליחת הזמנה</button>
+<div class="err" id="e"></div>
+</form>
+<div class="ok" id="ok" hidden><b id="num"></b><h2>ההזמנה התקבלה, תודה!</h2><p>נחזור אליך בהקדם.</p><button onclick="location.reload()">הזמנה חדשה</button></div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+document.getElementById('t').textContent='הזמנה — '+STORE_NAME;
+firebase.initializeApp(firebaseConfig);const db=firebase.firestore();
+const $=id=>document.getElementById(id);
+try{const s=JSON.parse(localStorage.getItem('cust')||'{}');['name','addr','phone'].forEach(k=>{if(s[k])$(k).value=s[k]})}catch(e){}
+$('f').onsubmit=async ev=>{
+  ev.preventDefault();$('b').disabled=true;$('e').textContent='';
+  const d={items:$('items').value.trim(),name:$('name').value.trim(),addr:$('addr').value.trim(),phone:$('phone').value.trim(),notes:$('notes').value.trim()};
+  try{
+    const cref=db.doc('counters/orders'),oref=db.collection('orders').doc();
+    let n;
+    await db.runTransaction(async t=>{
+      const c=await t.get(cref);n=(c.exists?c.data().n:0)+1;
+      t.set(cref,{n});
+      t.set(oref,{...d,number:n,status:'new',customerCode:'',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    });
+    try{localStorage.setItem('cust',JSON.stringify({name:d.name,addr:d.addr,phone:d.phone}))}catch(e){}
+    $('f').hidden=true;$('ok').hidden=false;$('num').textContent='#'+n;
+  }catch(err){$('e').textContent='השליחה נכשלה, נסו שוב או התקשרו אלינו.';$('b').disabled=false;console.error(err)}
+};
+</script></body></html>
