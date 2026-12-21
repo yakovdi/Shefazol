@@ -2,9 +2,10 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>שפע זול – ניהול הזמנות</title>
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css?v=1.2.1">
 <style>
-main{max-width:760px;margin:0 auto;padding:12px 12px 100px}
+main{max-width:760px;margin:0 auto;padding:12px 12px 10px}
+.made{padding-bottom:90px!important}
 .login{max-width:340px;margin:50px auto;background:#fffffff2;border-radius:22px;padding:24px;text-align:center;box-shadow:0 8px 28px #0003}
 .login img{width:88px;border-radius:24px}.login h2{margin:8px 0 14px;color:var(--g)}
 .login input,.fld{width:100%;padding:12px;border:2px solid #cfe3d0;border-radius:12px;margin-bottom:10px;background:#fff}
@@ -72,11 +73,12 @@ body.thermal #print .big{font-size:22px}body.thermal #print li{font-size:20px}bo
  <button data-t="workers"><span>👷</span>עובדים</button>
  <button data-t="settings"><span>⚙️</span>הגדרות</button>
 </nav></div>
+<footer class="made">נוצר ע״י Flytech <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></footer>
 <div id="print"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js"></script>
+<script src="config.js?v=1.2.1"></script>
 <script>
 firebase.initializeApp(firebaseConfig);const db=firebase.firestore(),auth=firebase.auth();
 const $=id=>document.getElementById(id);
