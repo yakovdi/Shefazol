@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>שפע זול – ניהול הזמנות</title>
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css?v=1.3.1">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css?v=1.4.0">
 <style>
 main{max-width:760px;margin:0 auto;padding:12px 12px 10px}
 .made{padding-bottom:90px!important}
@@ -36,6 +36,11 @@ main{max-width:760px;margin:0 auto;padding:12px 12px 10px}
 .wrow{display:flex;gap:6px;margin-bottom:8px}.wrow input{margin:0}.wrow .fld{margin:0}
 .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#263238;color:#fff;padding:10px 18px;border-radius:20px;z-index:9}
 #print{display:none}
+.mdl{position:fixed;inset:0;background:#000a;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.mdl[hidden]{display:none}
+.sheet{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 10px}.sheet label{display:block;font-weight:700;margin:10px 0 4px;font-size:14px}
+.sheet .fld{margin:0}.sheet textarea.fld{min-height:130px;resize:vertical}
 @media print{body>*:not(#print){display:none!important}#print{display:block}body{background:#fff}}
 #print{font-family:Arial,sans-serif;direction:rtl}
 #print .big{font-size:30px;font-weight:800;line-height:1.3;margin-bottom:8px}
@@ -75,11 +80,23 @@ body.thermal #print .big{font-size:22px}body.thermal #print li{font-size:20px}bo
  <button data-t="settings"><span>⚙️</span>הגדרות</button>
 </nav></div>
 <footer class="made"><a id="credit" href="#" target="_blank" rel="noopener">נוצר ע״י Flytech <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></a></footer>
+<div id="ed" class="mdl" hidden><div class="sheet">
+ <h3>✏️ עריכת הזמנה <span id="en"></span></h3>
+ <label>ההזמנה</label><textarea id="e-items" class="fld"></textarea>
+ <label>שם מלא</label><input id="e-name" class="fld">
+ <label>כתובת</label><input id="e-addr" class="fld">
+ <label>טלפון</label><input id="e-phone" class="fld" inputmode="tel">
+ <label>הערות למשלוח</label><input id="e-notes" class="fld">
+ <label>קוד לקוח</label><input id="e-code" class="fld">
+ <label>סטטוס</label><select id="e-st" class="fld"><option value="new">חדש</option><option value="work">בעבודה</option><option value="closed">סגור</option></select>
+ <label>תאריך ושעה</label><input id="e-dt" type="datetime-local" class="fld">
+ <div class="row" style="margin-top:14px"><button class="btn main" style="flex:2" onclick="saveEdit()">שמירה</button><button class="btn" style="flex:1" onclick="$('ed').hidden=true">ביטול</button></div>
+</div></div>
 <div id="print"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js?v=1.3.1"></script>
+<script src="config.js?v=1.4.0"></script>
 <script>
 firebase.initializeApp(firebaseConfig);const db=firebase.firestore(),auth=firebase.auth();
 const $=id=>document.getElementById(id);
@@ -120,7 +137,7 @@ function render(){
   <div class="row"><div class="seg">${Object.entries(ST).map(([k,v])=>`<button data-s="${k}" class="${o.status===k?'on':''}" onclick="setSt('${o.id}','${k}')">${v}</button>`).join('')}</div>
    <input class="code" placeholder="קוד לקוח" value="${esc(o.customerCode)}" onchange="setCode('${o.id}',this.value)"></div>
   <div class="row">${workers.map((w,i)=>`<button class="btn wa" onclick="wa('${o.id}',${i})">💬 ${esc(w.name)}</button>`).join('')}
-   <button class="btn pr" onclick="kassa('${o.id}')">🧾 קופה</button> <button class="btn pr" onclick="prn('${o.id}')">🖨️ הדפסה</button></div></div>`).join(''):'<p style="text-align:center;color:#666;margin-top:40px">אין הזמנות להצגה</p>';
+   <button class="btn" onclick="edit('${o.id}')">✏️ עריכה</button> <button class="btn pr" onclick="kassa('${o.id}')">🧾 קופה</button> <button class="btn pr" onclick="prn('${o.id}')">🖨️ הדפסה</button></div></div>`).join(''):'<p style="text-align:center;color:#666;margin-top:40px">אין הזמנות להצגה</p>';
 }
 $('q').oninput=render;
 const get=id=>orders.find(o=>o.id===id);
@@ -139,6 +156,28 @@ function prn(id){
   <p><b>הזמנה #${o.number}</b> · ${fmt(o)}</p><div class="it">${esc(o.items)}</div>
   <p>טלפון: ${esc(o.phone)}</p><p>כתובת: ${esc(o.addr)}</p>${o.notes?`<p>הערות למשלוח: ${esc(o.notes)}</p>`:''}`;
   setTimeout(()=>window.print(),50);
+}
+/* edit order */
+let editId=null;
+const pad=n=>String(n).padStart(2,'0');
+const loc=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function edit(id){
+  const o=get(id);editId=id;
+  $('en').textContent='#'+o.number;
+  $('e-items').value=o.items||'';$('e-name').value=o.name||'';$('e-addr').value=o.addr||'';$('e-phone').value=o.phone||'';
+  $('e-notes').value=o.notes||'';$('e-code').value=o.customerCode||'';$('e-st').value=o.status||'new';
+  $('e-dt').value=loc(o.createdAt?o.createdAt.toDate():new Date());
+  $('ed').hidden=false;
+}
+async function saveEdit(){
+  const o=get(editId);if(!o)return;
+  const d={items:$('e-items').value.trim(),name:$('e-name').value.trim(),addr:$('e-addr').value.trim(),phone:$('e-phone').value.trim(),
+    notes:$('e-notes').value.trim(),customerCode:$('e-code').value.trim(),status:$('e-st').value};
+  if(!d.items||!d.name)return toast('יש למלא הזמנה ושם');
+  if($('e-dt').value){const t=new Date($('e-dt').value);if(!isNaN(t)&&(!o.createdAt||Math.abs(t-o.createdAt.toDate())>=60000))d.createdAt=firebase.firestore.Timestamp.fromDate(t)}
+  try{await db.doc('orders/'+editId).update(d);
+    if(d.customerCode&&d.customerCode!==o.customerCode)orders.filter(x=>x.phone===d.phone&&!x.customerCode&&x.id!==editId).forEach(x=>db.doc('orders/'+x.id).update({customerCode:d.customerCode}));
+    $('ed').hidden=true;toast('נשמר ✓')}catch(e){toast('השמירה נכשלה')}
 }
 /* cash-register station */
 const online=()=>Date.now()-lastSeen<90000;
