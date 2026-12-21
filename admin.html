@@ -48,7 +48,7 @@ body.thermal #print .big{font-size:22px}body.thermal #print li{font-size:20px}bo
 <button class="btn main" onclick="login()">כניסה</button><div id="le" style="color:#b00020;margin-top:8px"></div></div>
 
 <div id="app" hidden>
-<header class="bar"><img src="logo.svg" alt=""><div><b>שפע זול</b><small>ניהול הזמנות</small></div></header>
+<header class="bar"><img src="logo.svg" alt=""><div><b>שפע זול</b><small>ניהול הזמנות · גרסה <span id="ver"></span></small></div></header>
 <main>
  <section id="t-orders">
   <input id="q" class="fld" type="search" placeholder="🔍 חיפוש לפי שם, טלפון, מספר או קוד לקוח">
@@ -151,7 +151,7 @@ async function saveW(){
   if(list.some(w=>!w.name||w.phone.length<9))return toast('יש למלא שם ומספר תקין לכל עובד');
   try{await db.doc('settings/workers').set({list});draft.dirty=false;toast('נשמר ✓')}catch(e){toast('השמירה נכשלה — בדוק את כללי Firestore')}
 }
-renderW();
+renderW();$('ver').textContent=APP_VERSION;
 /* settings */
 try{$('mode').value=localStorage.getItem('pm')||'a4'}catch(e){}
 $('mode').onchange=()=>{try{localStorage.setItem('pm',$('mode').value)}catch(e){}};

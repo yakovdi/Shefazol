@@ -32,13 +32,13 @@ textarea{min-height:190px}
 <div class="err" id="e"></div>
 </form>
 <div class="ok" id="ok" hidden><b id="num"></b><h2>ההזמנה התקבלה, תודה!</h2><p>נחזור אליך בהקדם 🙂</p><button class="send" onclick="location.reload()">הזמנה חדשה</button></div>
-</div></main>
+</div><p id="ver" style="text-align:center;color:#6b7a70;font-size:12px;margin-top:14px"></p></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script>
 firebase.initializeApp(firebaseConfig);const db=firebase.firestore();
-const $=id=>document.getElementById(id);
+const $=id=>document.getElementById(id);$('ver').textContent='שפע זול · גרסה '+APP_VERSION;
 try{const s=JSON.parse(localStorage.getItem('cust')||'{}');['name','addr','phone'].forEach(k=>{if(s[k])$(k).value=s[k]})}catch(e){}
 $('f').onsubmit=async ev=>{
   ev.preventDefault();$('b').disabled=true;$('e').textContent='';
