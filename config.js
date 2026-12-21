@@ -11,4 +11,4 @@ const WORKERS = [
   { name: "עובד 2", phone: "972504627499" }
 ];
 const STORE_NAME = "שפע זול";
-const APP_VERSION = "1.2.1";
+const APP_VERSION = "1.3.0";

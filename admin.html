@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>שפע זול – ניהול הזמנות</title>
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css?v=1.2.1">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css?v=1.3.0">
 <style>
 main{max-width:760px;margin:0 auto;padding:12px 12px 10px}
 .made{padding-bottom:90px!important}
@@ -62,6 +62,7 @@ body.thermal #print .big{font-size:22px}body.thermal #print li{font-size:20px}bo
    <div class="row"><button class="btn main" onclick="saveW()">שמירה</button></div></div>
  </section>
  <section id="t-settings" hidden>
+  <div class="panel"><h3>🧾 תחנת הדפסה בקופה</h3><p class="h">המחשב שמחובר למדפסת הקופה. מפעילים אותו עם start-printer-station.bat.</p><div id="stat" style="font-weight:700"></div></div>
   <div class="panel"><h3>🖨️ הדפסה</h3><p class="h">סוג המדפסת. את המדפסת עצמה בוחרים בחלון ההדפסה של הדפדפן.</p>
    <select id="mode" class="fld"><option value="a4">מדפסת רגילה (A4)</option><option value="thermal">מדפסת קופה (80 מ״מ)</option></select></div>
   <div class="panel"><h3>🔗 קישור להזמנות</h3><p class="h">הקישור ללקוחות:</p><input class="fld" id="lnk" readonly onclick="this.select()"></div>
@@ -78,12 +79,12 @@ body.thermal #print .big{font-size:22px}body.thermal #print li{font-size:20px}bo
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js?v=1.2.1"></script>
+<script src="config.js?v=1.3.0"></script>
 <script>
 firebase.initializeApp(firebaseConfig);const db=firebase.firestore(),auth=firebase.auth();
 const $=id=>document.getElementById(id);
 const ST={new:'חדש',work:'בעבודה',closed:'סגור'};
-let orders=[],workers=WORKERS.map(w=>({...w})),draft={list:WORKERS.map(w=>({...w})),dirty:false},unsubs=[],first=true,flt='open';
+let orders=[],workers=WORKERS.map(w=>({...w})),draft={list:WORKERS.map(w=>({...w})),dirty:false},unsubs=[],first=true,flt='open',lastSeen=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2200)}
 function login(){auth.signInWithEmailAndPassword($('em').value,$('pw').value).catch(()=>$('le').textContent='פרטי כניסה שגויים')}
@@ -93,6 +94,7 @@ auth.onAuthStateChanged(u=>{
   unsubs.push(db.collection('orders').orderBy('createdAt','desc').limit(300).onSnapshot(s=>{
     if(!first&&s.docChanges().some(c=>c.type==='added'))beep();first=false;
     orders=s.docs.map(d=>({id:d.id,...d.data()}));render()}));
+  unsubs.push(db.doc('settings/printer').onSnapshot(s=>{lastSeen=s.exists&&s.data().lastSeen?s.data().lastSeen.toMillis():0;stat()}));
   unsubs.push(db.doc('settings/workers').onSnapshot(s=>{
     if(s.exists)workers=s.data().list||[];draftFromWorkers();renderW();render()},e=>{console.error(e);toast('אין הרשאה לקרוא עובדים — יש לעדכן את כללי Firestore')}));
 });
@@ -118,7 +120,7 @@ function render(){
   <div class="row"><div class="seg">${Object.entries(ST).map(([k,v])=>`<button data-s="${k}" class="${o.status===k?'on':''}" onclick="setSt('${o.id}','${k}')">${v}</button>`).join('')}</div>
    <input class="code" placeholder="קוד לקוח" value="${esc(o.customerCode)}" onchange="setCode('${o.id}',this.value)"></div>
   <div class="row">${workers.map((w,i)=>`<button class="btn wa" onclick="wa('${o.id}',${i})">💬 ${esc(w.name)}</button>`).join('')}
-   <button class="btn pr" onclick="prn('${o.id}')">🖨️ הדפסה</button></div></div>`).join(''):'<p style="text-align:center;color:#666;margin-top:40px">אין הזמנות להצגה</p>';
+   <button class="btn pr" onclick="kassa('${o.id}')">🧾 קופה</button> <button class="btn pr" onclick="prn('${o.id}')">🖨️ הדפסה</button></div></div>`).join(''):'<p style="text-align:center;color:#666;margin-top:40px">אין הזמנות להצגה</p>';
 }
 $('q').oninput=render;
 const get=id=>orders.find(o=>o.id===id);
@@ -138,6 +140,16 @@ function prn(id){
   <p>טלפון: ${esc(o.phone)}</p><p>כתובת: ${esc(o.addr)}</p>${o.notes?`<p>הערות למשלוח: ${esc(o.notes)}</p>`:''}`;
   setTimeout(()=>window.print(),50);
 }
+/* cash-register station */
+const online=()=>Date.now()-lastSeen<90000;
+function stat(){$('stat').innerHTML=online()?'<span style="color:#1b7a3a">🟢 מחוברת</span>':'<span style="color:#b00020">🔴 לא מחוברת</span>'}
+setInterval(stat,15000);
+async function kassa(id){
+  const o=get(id);
+  try{await db.collection('printJobs').add({orderId:id,number:o.number,name:o.name,phone:o.phone,addr:o.addr,notes:o.notes||'',items:o.items,customerCode:o.customerCode||'',dt:fmt(o),status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    toast(online()?'נשלח להדפסה בקופה 🧾':'נשלח, אבל תחנת ההדפסה לא מחוברת');}
+  catch(e){toast('השליחה נכשלה — בדוק את כללי Firestore')}
+}
 /* workers */
 function draftFromWorkers(){if(!draft||!draft.dirty)draft={list:workers.map(w=>({...w})),dirty:false}}
 function renderW(){
@@ -153,7 +165,7 @@ async function saveW(){
   if(list.some(w=>!w.name||w.phone.length<9))return toast('יש למלא שם ומספר תקין לכל עובד');
   try{await db.doc('settings/workers').set({list});draft.dirty=false;toast('נשמר ✓')}catch(e){toast('השמירה נכשלה — בדוק את כללי Firestore')}
 }
-renderW();$('ver').textContent=APP_VERSION;
+renderW();stat();$('ver').textContent=APP_VERSION;
 /* settings */
 try{$('mode').value=localStorage.getItem('pm')||'a4'}catch(e){}
 $('mode').onchange=()=>{try{localStorage.setItem('pm',$('mode').value)}catch(e){}};
