@@ -81,7 +81,7 @@ body.thermal #print .big{font-size:22px}body.thermal #print li{font-size:20px}bo
 firebase.initializeApp(firebaseConfig);const db=firebase.firestore(),auth=firebase.auth();
 const $=id=>document.getElementById(id);
 const ST={new:'חדש',work:'בעבודה',closed:'סגור'};
-let orders=[],workers=WORKERS.map(w=>({...w})),draft=null,unsubs=[],first=true,flt='open';
+let orders=[],workers=WORKERS.map(w=>({...w})),draft={list:WORKERS.map(w=>({...w})),dirty:false},unsubs=[],first=true,flt='open';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2200)}
 function login(){auth.signInWithEmailAndPassword($('em').value,$('pw').value).catch(()=>$('le').textContent='פרטי כניסה שגויים')}
@@ -92,7 +92,7 @@ auth.onAuthStateChanged(u=>{
     if(!first&&s.docChanges().some(c=>c.type==='added'))beep();first=false;
     orders=s.docs.map(d=>({id:d.id,...d.data()}));render()}));
   unsubs.push(db.doc('settings/workers').onSnapshot(s=>{
-    if(s.exists)workers=s.data().list||[];draftFromWorkers();renderW();render()}));
+    if(s.exists)workers=s.data().list||[];draftFromWorkers();renderW();render()},e=>{console.error(e);toast('אין הרשאה לקרוא עובדים — יש לעדכן את כללי Firestore')}));
 });
 function beep(){try{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start();setTimeout(()=>o.stop(),300)}catch(e){}}
 const fmt=o=>{const d=o.createdAt?o.createdAt.toDate():new Date();return d.toLocaleDateString('he-IL')+' '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})};
@@ -139,7 +139,6 @@ function prn(id){
 /* workers */
 function draftFromWorkers(){if(!draft||!draft.dirty)draft={list:workers.map(w=>({...w})),dirty:false}}
 function renderW(){
-  if(!draft)draft={list:workers.map(w=>({...w})),dirty:false};
   $('wl').innerHTML=draft.list.map((w,i)=>`<div class="wrow"><input class="fld" placeholder="שם" value="${esc(w.name)}" oninput="draft.list[${i}].name=this.value;draft.dirty=true">
    <input class="fld" inputmode="tel" placeholder="טלפון" value="${esc(w.phone)}" oninput="draft.list[${i}].phone=this.value;draft.dirty=true">
    <button class="btn" onclick="delW(${i})">🗑️</button></div>`).join('')||'<p class="h">אין עובדים. הוסף עובד.</p>';
@@ -152,6 +151,7 @@ async function saveW(){
   if(list.some(w=>!w.name||w.phone.length<9))return toast('יש למלא שם ומספר תקין לכל עובד');
   try{await db.doc('settings/workers').set({list});draft.dirty=false;toast('נשמר ✓')}catch(e){toast('השמירה נכשלה — בדוק את כללי Firestore')}
 }
+renderW();
 /* settings */
 try{$('mode').value=localStorage.getItem('pm')||'a4'}catch(e){}
 $('mode').onchange=()=>{try{localStorage.setItem('pm',$('mode').value)}catch(e){}};
