@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>שפע זול – תחנת הדפסה</title>
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css?v=1.7.0">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css?v=1.7.1">
 <style>
 .wrap{max-width:520px;margin:0 auto;padding:14px}
 .panel{background:#fffffff5;border-radius:18px;padding:16px;box-shadow:0 3px 12px #0002;margin-bottom:12px}
@@ -46,7 +46,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js?v=1.7.0"></script>
+<script src="config.js?v=1.7.1"></script>
 <script>
 firebase.initializeApp(firebaseConfig);const db=firebase.firestore(),auth=firebase.auth();
 const $=id=>document.getElementById(id);$('ver').textContent=APP_VERSION;$('credit').href=creditHref();
@@ -129,7 +129,7 @@ if(!tg.seeded&&typeof TG_DEFAULT_CHATS!=='undefined'){TG_DEFAULT_CHATS.forEach(c
 const tgSave=()=>{try{localStorage.setItem('tg',JSON.stringify(tg))}catch(e){}};
 async function tgApi(m,b,token){
   const r=await fetch('https://api.telegram.org/bot'+(token||tg.token)+'/'+m,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
-  const j=await r.json();if(!j.ok)throw new Error(j.description||'telegram error');return j.result;
+  const j=await r.json();if(!j.ok){const e=new Error(j.description||'telegram error');e.params=j.parameters;throw e}return j.result;
 }
 const STN={new:'🆕 חדש',work:'🔧 בעבודה',closed:'✅ סגור'};
 const tgDate=o=>{const d=o.createdAt?o.createdAt.toDate():new Date();return d.toLocaleDateString('he-IL')+' '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})};
@@ -159,6 +159,16 @@ function tgAdd(){
   tgReg=Date.now()+120000;$('tgh').textContent='שלח עכשיו /start לבוט מהטלגרם של המשתמש שרוצים להוסיף (בתוך 2 דקות).';
   setTimeout(()=>{if(Date.now()>=tgReg)$('tgh').textContent=''},121000);
 }
+async function tgBroadcast(o,id){
+  const send=c=>tgApi('sendMessage',{chat_id:c.id,text:tgText(o),parse_mode:'HTML',reply_markup:tgKb(id,o.status)});
+  for(const c of [...tg.chats]){            // each chat independently: one bad chat must not block the others
+    try{await send(c)}
+    catch(e){
+      if(e.params&&e.params.migrate_to_chat_id){c.id=e.params.migrate_to_chat_id;tgSave();tgUI();try{await send(c)}catch(e2){log('שליחה ל"'+c.name+'" נכשלה: '+e2.message)}}
+      else log('שליחה ל"'+c.name+'" נכשלה: '+e.message+' — כדאי למחוק צ׳אט זה מהרשימה');
+    }
+  }
+}
 async function tgHello(){
   if(!tg.token)return;
   for(const c of tg.chats){
@@ -182,7 +192,7 @@ function tgWatch(){
       if(o.createdAt.toMillis()<tg.since||Date.now()-o.createdAt.toMillis()>86400000)continue;
       try{
         await ch.doc.ref.update({tgSent:true});
-        for(const c of tg.chats)await tgApi('sendMessage',{chat_id:c.id,text:tgText(o),parse_mode:'HTML',reply_markup:tgKb(ch.doc.id,o.status)});
+        await tgBroadcast(o,ch.doc.id);
         log('הזמנה #'+o.number+' נשלחה לטלגרם');
       }catch(e){log('שגיאת טלגרם: '+e.message)}
     }
