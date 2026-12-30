@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>שפע זול – תחנת הדפסה</title>
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css?v=1.6.0">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css?v=1.6.1">
 <style>
 .wrap{max-width:520px;margin:0 auto;padding:14px}
 .panel{background:#fffffff5;border-radius:18px;padding:16px;box-shadow:0 3px 12px #0002;margin-bottom:12px}
@@ -33,6 +33,7 @@
   <input id="tgt" class="fld" type="password" placeholder="טוקן הבוט (מ-BotFather)">
   <button class="btn" onclick="tgConnect()">חיבור הבוט</button>
   <div id="tgc" style="margin:10px 0"></div>
+  <div style="display:flex;gap:6px;margin-bottom:8px"><input id="tgid" class="fld" style="margin:0" inputmode="numeric" placeholder="מזהה קבוצה / צ׳אט, למשל -1001234567890"><button class="btn" style="width:auto;padding:0 16px" onclick="tgAddId()">הוסף</button></div>
   <button class="btn" style="background:#37474f" onclick="tgAdd()">➕ הוספת משתמש (2 דקות)</button>
   <p id="tgh" style="color:#555;font-size:14px;margin:8px 0 0"></p></div>
  <div id="st" class="panel" hidden><div id="state" class="ok">🟢 התחנה פעילה וממתינה להזמנות</div>
@@ -43,7 +44,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js?v=1.6.0"></script>
+<script src="config.js?v=1.6.1"></script>
 <script>
 firebase.initializeApp(firebaseConfig);const db=firebase.firestore(),auth=firebase.auth();
 const $=id=>document.getElementById(id);$('ver').textContent=APP_VERSION;$('credit').href=creditHref();
@@ -59,7 +60,7 @@ auth.onAuthStateChanged(u=>{
   unsub=db.collection('printJobs').where('status','==','pending').onSnapshot(s=>{
     s.docChanges().forEach(c=>{if(c.type==='added')queue.push(c.doc)});run()},
     e=>{console.error(e);$('state').className='bad';$('state').textContent='🔴 אין הרשאה — יש לעדכן את כללי Firestore'});
-  beat();hb=setInterval(beat,30000);wake();tgUnsub=tgWatch();tgPoll();
+  beat();hb=setInterval(beat,30000);wake();tgUnsub=tgWatch();tgPoll();tgHello();
 });
 function beat(){db.doc('settings/printer').set({lastSeen:TS()}).catch(console.error)}
 async function wake(){try{await navigator.wakeLock.request('screen')}catch(e){}}
@@ -113,6 +114,7 @@ async function run(){
 let tgUnsub=null,tgOffset=0,tgPolling=false,tgReg=0;
 let tg={token:'',chats:[],bot:'',since:0};
 try{tg={...tg,...JSON.parse(localStorage.getItem('tg')||'{}')}}catch(e){}
+if(!tg.seeded&&typeof TG_DEFAULT_CHATS!=='undefined'){TG_DEFAULT_CHATS.forEach(c=>{if(!tg.chats.some(x=>x.id===c.id))tg.chats.push({...c})});tg.seeded=true;try{localStorage.setItem('tg',JSON.stringify(tg))}catch(e){}}
 const tgSave=()=>{try{localStorage.setItem('tg',JSON.stringify(tg))}catch(e){}};
 async function tgApi(m,b,token){
   const r=await fetch('https://api.telegram.org/bot'+(token||tg.token)+'/'+m,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
@@ -138,13 +140,27 @@ async function tgConnect(){
   try{
     const me=await tgApi('getMe',{},t);await tgApi('deleteWebhook',{},t);
     tg.token=t;tg.bot=me.username;if(!tg.since)tg.since=Date.now();tgSave();$('tgt').value='';tgUI();
-    log('הבוט מחובר: @'+me.username);tgPoll();
+    log('הבוט מחובר: @'+me.username);tgPoll();tgHello();
   }catch(e){log('חיבור הבוט נכשל: '+e.message)}
 }
 function tgAdd(){
   if(!tg.token)return log('קודם מחברים את הבוט');
   tgReg=Date.now()+120000;$('tgh').textContent='שלח עכשיו /start לבוט מהטלגרם של המשתמש שרוצים להוסיף (בתוך 2 דקות).';
   setTimeout(()=>{if(Date.now()>=tgReg)$('tgh').textContent=''},121000);
+}
+async function tgHello(){
+  if(!tg.token)return;
+  for(const c of tg.chats){
+    if(c.hello)continue;
+    try{await tgApi('sendMessage',{chat_id:c.id,text:'✅ הצ׳אט חובר להזמנות של שפע זול. הזמנות חדשות יופיעו כאן.'});c.hello=true;tgSave()}
+    catch(e){log('לא ניתן לשלוח ל"'+c.name+'": '+e.message+' (יש להוסיף את הבוט לקבוצה)')}
+  }
+}
+async function tgAddId(){
+  const v=$('tgid').value.trim();const id=Number(v);
+  if(!v||!Number.isFinite(id))return log('מזהה צ׳אט לא תקין');
+  if(tg.chats.some(c=>c.id===id))return log('הצ׳אט כבר ברשימה');
+  tg.chats.push({id,name:'קבוצה '+id});tgSave();tgUI();$('tgid').value='';tgHello();
 }
 function tgDel(id){tg.chats=tg.chats.filter(c=>c.id!==id);tgSave();tgUI()}
 function tgWatch(){
@@ -176,7 +192,7 @@ async function tgHandle(u){
     const m=u.message,id=m.chat.id;if(!(m.text||'').startsWith('/start'))return;
     if(tg.chats.some(c=>c.id===id))return tgApi('sendMessage',{chat_id:id,text:'✅ אתה כבר מחובר. הזמנות חדשות יגיעו לכאן.'});
     if(Date.now()<tgReg){
-      tg.chats.push({id,name:[m.from.first_name,m.from.last_name].filter(Boolean).join(' ')||('משתמש '+id)});tgSave();tgUI();
+      tg.chats.push({id,hello:true,name:[m.from.first_name,m.from.last_name].filter(Boolean).join(' ')||('משתמש '+id)});tgSave();tgUI();
       log('נוסף משתמש טלגרם');return tgApi('sendMessage',{chat_id:id,text:'✅ נרשמת. הזמנות חדשות יגיעו לכאן, עם כפתורים לסטטוס ולהדפסה.'});
     }
     return tgApi('sendMessage',{chat_id:id,text:'⛔ אין הרשאה. יש לבקש מבעל העסק להוסיף אותך.'});

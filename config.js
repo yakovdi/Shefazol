@@ -11,8 +11,10 @@ const WORKERS = [
   { name: "עובד 2", phone: "972504627499" }
 ];
 const STORE_NAME = "שפע זול";
-const APP_VERSION = "1.6.0";
+const APP_VERSION = "1.6.1";
 // וואטסאפ ליוצר (קרדיט בתחתית הדפים). בפורמט בינלאומי, בלי + ובלי 0 בהתחלה, לדוגמה "972501234567"
 const CREATOR_PHONE = "972525745602";
 const CREDIT_MSG = "שלום, ראיתי את מערכת ההזמנות של שפע זול ואני מעוניין/ת בפיתוח אפליקציה עבור העסק שלי. אשמח לשיחה ולפרטים נוספים 🙂";
 function creditHref(){return "https://wa.me/"+CREATOR_PHONE+"?text="+encodeURIComponent(CREDIT_MSG)}
+// צ׳אטים/קבוצות שמקבלים הזמנות בטלגרם (נוספים אוטומטית פעם אחת בתחנה)
+const TG_DEFAULT_CHATS = [{ id: -2642354142, name: "קבוצת הזמנות" }];
