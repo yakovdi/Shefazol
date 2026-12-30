@@ -1,0 +1,17 @@
+{
+  "name": "shefa-printer-station",
+  "version": "1.0.0",
+  "description": "Shefa Zol - receipt printer station (Flytech)",
+  "main": "main.js",
+  "author": "Flytech",
+  "scripts": { "start": "electron .", "dist": "electron-builder --win --publish never" },
+  "devDependencies": { "electron": "^33.2.0", "electron-builder": "^25.1.8" },
+  "build": {
+    "appId": "il.flytech.shefa.printer",
+    "productName": "ShefaPrinterStation",
+    "artifactName": "${productName}-Setup-${version}.${ext}",
+    "files": ["main.js", "preload.js", "package.json"],
+    "win": { "target": "nsis" },
+    "nsis": { "oneClick": true, "perMachine": false }
+  }
+}

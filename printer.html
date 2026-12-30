@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>שפע זול – תחנת הדפסה</title>
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css?v=1.4.1">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css?v=1.5.0">
 <style>
 .wrap{max-width:520px;margin:0 auto;padding:14px}
 .panel{background:#fffffff5;border-radius:18px;padding:16px;box-shadow:0 3px 12px #0002;margin-bottom:12px}
@@ -16,12 +16,18 @@
 #print ul{margin:0 0 6px;padding-right:20px}#print li{list-style:disc}
 #print .it{white-space:pre-wrap;font-size:15px;border-top:2px solid #000;border-bottom:2px solid #000;padding:6px 0;margin:6px 0}
 #print p{margin:3px 0;font-size:13px}
-</style><style>@page{size:80mm auto;margin:2mm}</style></head><body>
+</style><style>@page{size:80mm auto;margin:0}@media print{#print{padding:2mm}}</style></head><body>
 <header class="bar"><img src="logo.svg" alt=""><div><b>שפע זול</b><small>תחנת הדפסה לקופה · גרסה <span id="ver"></span></small></div></header>
 <div class="wrap">
  <div id="login" class="panel" hidden><h3>כניסה (פעם אחת בלבד)</h3>
   <input id="em" class="fld" type="email" placeholder="אימייל"><input id="pw" class="fld" type="password" placeholder="סיסמה">
   <button class="btn" onclick="login()">כניסה</button><div id="le" class="bad"></div></div>
+ <div id="pick" class="panel" hidden><h3>🖨️ הגדרות מדפסת</h3>
+  <p style="margin:0 0 8px;color:#555;font-size:14px">בוחרים פעם אחת. ההגדרה נשמרת במחשב הזה.</p>
+  <select id="pp" class="fld"></select>
+  <select id="pw" class="fld"><option value="80">נייר 80 מ״מ</option><option value="58">נייר 58 מ״מ</option></select>
+  <label style="display:block;margin:0 0 10px"><input type="checkbox" id="pa"> הפעלה אוטומטית עם Windows</label>
+  <button class="btn" onclick="savePick()">שמירה</button></div>
  <div id="st" class="panel" hidden><div id="state" class="ok">🟢 התחנה פעילה וממתינה להזמנות</div>
   <p style="margin:6px 0;color:#555">יש להשאיר את החלון הזה פתוח במחשב שמחובר למדפסת הקופה.</p><button class="btn" onclick="testPrint()">🧾 הדפסת בדיקה</button><p id="hint" style="color:#555;font-size:14px"></p><ul id="log"></ul></div>
 </div>
@@ -30,7 +36,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js?v=1.4.1"></script>
+<script src="config.js?v=1.5.0"></script>
 <script>
 firebase.initializeApp(firebaseConfig);const db=firebase.firestore(),auth=firebase.auth();
 const $=id=>document.getElementById(id);$('ver').textContent=APP_VERSION;$('credit').href=creditHref();
@@ -57,18 +63,39 @@ function render(o){
   $('print').innerHTML=`<ul><li><div class="big">קוד לקוח: ${esc(o.customerCode||'—')}</div></li><li><div class="big">${esc(o.name)}</div></li></ul>
   <p><b>הזמנה #${esc(o.number)}</b> · ${esc(o.dt)}</p><div class="it">${esc(o.items)}</div>
   <p>טלפון: ${esc(o.phone)}</p><p>כתובת: ${esc(o.addr)}</p>${o.notes?`<p>הערות למשלוח: ${esc(o.notes)}</p>`:''}`}
+const ST=window.station;
+async function initStation(){
+  if(!ST)return;$('pick').hidden=false;
+  const s=await ST.get(),ps=await ST.printers();
+  $('pp').innerHTML='<option value="">— בחר את מדפסת הקופה —</option>'+ps.map(x=>`<option>${esc(x.name)}</option>`).join('');
+  $('pp').value=s.printer||'';$('pw').value=s.width||80;$('pa').checked=!!s.autostart;
+}
+async function savePick(){
+  if(!$('pp').value)return log('יש לבחור מדפסת');
+  await ST.set({printer:$('pp').value,width:+$('pw').value,autostart:$('pa').checked});
+  log('נשמרה מדפסת: '+$('pp').value);run();
+}
+async function doPrint(){
+  if(!ST){window.print();await sleep(2500);return}
+  const s=await ST.get(),el=$('print');
+  el.style.cssText='display:block;position:absolute;visibility:hidden;width:'+s.width+'mm;padding:2mm';
+  const mm=el.offsetHeight*25.4/96+6;el.style.cssText='';
+  const r=await ST.print(Math.ceil(mm));if(!r.ok)throw new Error(r.err||'שגיאת מדפסת');
+}
+initStation();
 function testPrint(){
   render({customerCode:'123',name:'בדיקת הדפסה',number:'0',dt:new Date().toLocaleString('he-IL'),items:'2 חלב\nלחם פרוס\n1 ק״ג עגבניות',phone:'050-0000000',addr:'רחוב לדוגמה 1',notes:'זו הדפסת בדיקה'});
   log('נשלחה הדפסת בדיקה למדפסת');
-  setTimeout(()=>{window.print();$('hint').textContent='אם נפתח חלון הדפסה — ההדפסה השקטה לא פעילה: סגור את החלון והפעל את התחנה דרך start-printer-station.bat בלבד.'},300);
+  setTimeout(async()=>{try{await doPrint()}catch(e){log('שגיאת הדפסה: '+e.message)}if(!ST)$('hint').textContent='אם נפתח חלון הדפסה — ההדפסה השקטה לא פעילה: סגור את החלון והפעל את התחנה דרך start-printer-station.bat בלבד.'},300);
 }
 async function run(){
   if(busy)return;busy=true;
   while(queue.length){
+    if(ST&&!(await ST.get()).printer){log('יש לבחור מדפסת ולשמור');break}
     const doc=queue.shift();
     try{
       const job=await claim(doc.ref);if(!job)continue;log('התקבלה הזמנה #'+job.number+' — שולח למדפסת');
-      render(job);await sleep(300);window.print();await sleep(2500);
+      render(job);await sleep(300);await doPrint();await sleep(800);
       await doc.ref.update({status:'done',printedAt:TS()});log('הודפסה הזמנה #'+job.number+' – '+job.name);
     }catch(e){console.error(e);log('שגיאה בהדפסה');try{await doc.ref.update({status:'error'})}catch(_){}}
   }
