@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>שפע זול – תחנת הדפסה</title>
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css?v=1.4.0">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css?v=1.4.1">
 <style>
 .wrap{max-width:520px;margin:0 auto;padding:14px}
 .panel{background:#fffffff5;border-radius:18px;padding:16px;box-shadow:0 3px 12px #0002;margin-bottom:12px}
@@ -23,14 +23,14 @@
   <input id="em" class="fld" type="email" placeholder="אימייל"><input id="pw" class="fld" type="password" placeholder="סיסמה">
   <button class="btn" onclick="login()">כניסה</button><div id="le" class="bad"></div></div>
  <div id="st" class="panel" hidden><div id="state" class="ok">🟢 התחנה פעילה וממתינה להזמנות</div>
-  <p style="margin:6px 0;color:#555">יש להשאיר את החלון הזה פתוח במחשב שמחובר למדפסת הקופה.</p><ul id="log"></ul></div>
+  <p style="margin:6px 0;color:#555">יש להשאיר את החלון הזה פתוח במחשב שמחובר למדפסת הקופה.</p><button class="btn" onclick="testPrint()">🧾 הדפסת בדיקה</button><p id="hint" style="color:#555;font-size:14px"></p><ul id="log"></ul></div>
 </div>
 <footer class="made"><a id="credit" href="#" target="_blank" rel="noopener">נוצר ע״י Flytech <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></a></footer>
 <div id="print"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js?v=1.4.0"></script>
+<script src="config.js?v=1.4.1"></script>
 <script>
 firebase.initializeApp(firebaseConfig);const db=firebase.firestore(),auth=firebase.auth();
 const $=id=>document.getElementById(id);$('ver').textContent=APP_VERSION;$('credit').href=creditHref();
@@ -57,12 +57,17 @@ function render(o){
   $('print').innerHTML=`<ul><li><div class="big">קוד לקוח: ${esc(o.customerCode||'—')}</div></li><li><div class="big">${esc(o.name)}</div></li></ul>
   <p><b>הזמנה #${esc(o.number)}</b> · ${esc(o.dt)}</p><div class="it">${esc(o.items)}</div>
   <p>טלפון: ${esc(o.phone)}</p><p>כתובת: ${esc(o.addr)}</p>${o.notes?`<p>הערות למשלוח: ${esc(o.notes)}</p>`:''}`}
+function testPrint(){
+  render({customerCode:'123',name:'בדיקת הדפסה',number:'0',dt:new Date().toLocaleString('he-IL'),items:'2 חלב\nלחם פרוס\n1 ק״ג עגבניות',phone:'050-0000000',addr:'רחוב לדוגמה 1',notes:'זו הדפסת בדיקה'});
+  log('נשלחה הדפסת בדיקה למדפסת');
+  setTimeout(()=>{window.print();$('hint').textContent='אם נפתח חלון הדפסה — ההדפסה השקטה לא פעילה: סגור את החלון והפעל את התחנה דרך start-printer-station.bat בלבד.'},300);
+}
 async function run(){
   if(busy)return;busy=true;
   while(queue.length){
     const doc=queue.shift();
     try{
-      const job=await claim(doc.ref);if(!job)continue;
+      const job=await claim(doc.ref);if(!job)continue;log('התקבלה הזמנה #'+job.number+' — שולח למדפסת');
       render(job);await sleep(300);window.print();await sleep(2500);
       await doc.ref.update({status:'done',printedAt:TS()});log('הודפסה הזמנה #'+job.number+' – '+job.name);
     }catch(e){console.error(e);log('שגיאה בהדפסה');try{await doc.ref.update({status:'error'})}catch(_){}}
