@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>שפע זול – תחנת הדפסה</title>
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css?v=1.6.1">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css?v=1.6.2">
 <style>
 .wrap{max-width:520px;margin:0 auto;padding:14px}
 .panel{background:#fffffff5;border-radius:18px;padding:16px;box-shadow:0 3px 12px #0002;margin-bottom:12px}
@@ -44,7 +44,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js?v=1.6.1"></script>
+<script src="config.js?v=1.6.2"></script>
 <script>
 firebase.initializeApp(firebaseConfig);const db=firebase.firestore(),auth=firebase.auth();
 const $=id=>document.getElementById(id);$('ver').textContent=APP_VERSION;$('credit').href=creditHref();
@@ -189,10 +189,12 @@ async function tgPoll(){
 }
 async function tgHandle(u){
   if(u.message){
-    const m=u.message,id=m.chat.id;if(!(m.text||'').startsWith('/start'))return;
+    const m=u.message,id=m.chat.id,txt=m.text||'';
+    if(/^\/id(@\S+)?(\s|$)/.test(txt))return tgApi('sendMessage',{chat_id:id,text:'מזהה הצ׳אט הזה: '+id});
+    if(!txt.startsWith('/start'))return;
     if(tg.chats.some(c=>c.id===id))return tgApi('sendMessage',{chat_id:id,text:'✅ אתה כבר מחובר. הזמנות חדשות יגיעו לכאן.'});
     if(Date.now()<tgReg){
-      tg.chats.push({id,hello:true,name:[m.from.first_name,m.from.last_name].filter(Boolean).join(' ')||('משתמש '+id)});tgSave();tgUI();
+      tg.chats.push({id,hello:true,name:m.chat.title||[m.from.first_name,m.from.last_name].filter(Boolean).join(' ')||('משתמש '+id)});tgSave();tgUI();
       log('נוסף משתמש טלגרם');return tgApi('sendMessage',{chat_id:id,text:'✅ נרשמת. הזמנות חדשות יגיעו לכאן, עם כפתורים לסטטוס ולהדפסה.'});
     }
     return tgApi('sendMessage',{chat_id:id,text:'⛔ אין הרשאה. יש לבקש מבעל העסק להוסיף אותך.'});
