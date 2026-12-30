@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>שפע זול – תחנת הדפסה</title>
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css?v=1.5.0">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css?v=1.6.0">
 <style>
 .wrap{max-width:520px;margin:0 auto;padding:14px}
 .panel{background:#fffffff5;border-radius:18px;padding:16px;box-shadow:0 3px 12px #0002;margin-bottom:12px}
@@ -28,6 +28,13 @@
   <select id="pw" class="fld"><option value="80">נייר 80 מ״מ</option><option value="58">נייר 58 מ״מ</option></select>
   <label style="display:block;margin:0 0 10px"><input type="checkbox" id="pa"> הפעלה אוטומטית עם Windows</label>
   <button class="btn" onclick="savePick()">שמירה</button></div>
+ <div id="tgp" class="panel" hidden><h3>📨 טלגרם</h3>
+  <p id="tgs" style="margin:0 0 8px;font-weight:700"></p>
+  <input id="tgt" class="fld" type="password" placeholder="טוקן הבוט (מ-BotFather)">
+  <button class="btn" onclick="tgConnect()">חיבור הבוט</button>
+  <div id="tgc" style="margin:10px 0"></div>
+  <button class="btn" style="background:#37474f" onclick="tgAdd()">➕ הוספת משתמש (2 דקות)</button>
+  <p id="tgh" style="color:#555;font-size:14px;margin:8px 0 0"></p></div>
  <div id="st" class="panel" hidden><div id="state" class="ok">🟢 התחנה פעילה וממתינה להזמנות</div>
   <p style="margin:6px 0;color:#555">יש להשאיר את החלון הזה פתוח במחשב שמחובר למדפסת הקופה.</p><button class="btn" onclick="testPrint()">🧾 הדפסת בדיקה</button><p id="hint" style="color:#555;font-size:14px"></p><ul id="log"></ul></div>
 </div>
@@ -36,7 +43,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js?v=1.5.0"></script>
+<script src="config.js?v=1.6.0"></script>
 <script>
 firebase.initializeApp(firebaseConfig);const db=firebase.firestore(),auth=firebase.auth();
 const $=id=>document.getElementById(id);$('ver').textContent=APP_VERSION;$('credit').href=creditHref();
@@ -46,13 +53,13 @@ function login(){auth.signInWithEmailAndPassword($('em').value,$('pw').value).ca
 function log(m){const l=document.createElement('li');l.textContent=new Date().toLocaleTimeString('he-IL')+' · '+m;$('log').prepend(l);while($('log').children.length>15)$('log').lastChild.remove()}
 let queue=[],busy=false,started=false,unsub=null,hb=null;
 auth.onAuthStateChanged(u=>{
-  $('login').hidden=!!u;$('st').hidden=!u;
-  if(!u){if(unsub)unsub();clearInterval(hb);started=false;return}
+  $('login').hidden=!!u;$('st').hidden=!u;$('tgp').hidden=!u;
+  if(!u){if(unsub)unsub();if(tgUnsub)tgUnsub();clearInterval(hb);started=false;return}
   if(started)return;started=true;
   unsub=db.collection('printJobs').where('status','==','pending').onSnapshot(s=>{
     s.docChanges().forEach(c=>{if(c.type==='added')queue.push(c.doc)});run()},
     e=>{console.error(e);$('state').className='bad';$('state').textContent='🔴 אין הרשאה — יש לעדכן את כללי Firestore'});
-  beat();hb=setInterval(beat,30000);wake();
+  beat();hb=setInterval(beat,30000);wake();tgUnsub=tgWatch();tgPoll();
 });
 function beat(){db.doc('settings/printer').set({lastSeen:TS()}).catch(console.error)}
 async function wake(){try{await navigator.wakeLock.request('screen')}catch(e){}}
@@ -101,4 +108,94 @@ async function run(){
   }
   busy=false;
 }
+
+/* ===== Telegram bot: new orders + buttons (status / print to register) ===== */
+let tgUnsub=null,tgOffset=0,tgPolling=false,tgReg=0;
+let tg={token:'',chats:[],bot:'',since:0};
+try{tg={...tg,...JSON.parse(localStorage.getItem('tg')||'{}')}}catch(e){}
+const tgSave=()=>{try{localStorage.setItem('tg',JSON.stringify(tg))}catch(e){}};
+async function tgApi(m,b,token){
+  const r=await fetch('https://api.telegram.org/bot'+(token||tg.token)+'/'+m,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
+  const j=await r.json();if(!j.ok)throw new Error(j.description||'telegram error');return j.result;
+}
+const STN={new:'🆕 חדש',work:'🔧 בעבודה',closed:'✅ סגור'};
+const tgDate=o=>{const d=o.createdAt?o.createdAt.toDate():new Date();return d.toLocaleDateString('he-IL')+' '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})};
+function tgText(o){
+  return `🛒 <b>הזמנה #${esc(o.number)}</b> · ${tgDate(o)}\n`+(o.customerCode?`קוד לקוח: <b>${esc(o.customerCode)}</b>\n`:'')
+   +`👤 ${esc(o.name)}\n📞 ${esc(o.phone)}\n📍 ${esc(o.addr)}\n`+(o.notes?`📝 ${esc(o.notes)}\n`:'')
+   +`\n${esc(o.items)}\n\nסטטוס: <b>${STN[o.status]||esc(o.status)}</b>`;
+}
+function tgKb(id,st){
+  const b=(k,l)=>({text:(st===k?'● ':'')+l,callback_data:`s:${id}:${k}`});
+  return {inline_keyboard:[[b('new','חדש'),b('work','בעבודה'),b('closed','סגור')],[{text:'🧾 הדפסה לקופה',callback_data:'p:'+id}]]};
+}
+function tgUI(){
+  $('tgs').textContent=tg.token?('🟢 מחובר לבוט @'+(tg.bot||'')):'⚪ לא מחובר';
+  $('tgc').innerHTML=tg.chats.length?tg.chats.map(c=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">👤 ${esc(c.name)}<button class="btn" style="width:auto;padding:4px 10px;background:#eee;color:#000" onclick="tgDel(${c.id})">🗑️</button></div>`).join(''):'<span style="color:#777;font-size:14px">אין משתמשים מחוברים</span>';
+}
+async function tgConnect(){
+  const t=$('tgt').value.trim();if(!t)return;
+  try{
+    const me=await tgApi('getMe',{},t);await tgApi('deleteWebhook',{},t);
+    tg.token=t;tg.bot=me.username;if(!tg.since)tg.since=Date.now();tgSave();$('tgt').value='';tgUI();
+    log('הבוט מחובר: @'+me.username);tgPoll();
+  }catch(e){log('חיבור הבוט נכשל: '+e.message)}
+}
+function tgAdd(){
+  if(!tg.token)return log('קודם מחברים את הבוט');
+  tgReg=Date.now()+120000;$('tgh').textContent='שלח עכשיו /start לבוט מהטלגרם של המשתמש שרוצים להוסיף (בתוך 2 דקות).';
+  setTimeout(()=>{if(Date.now()>=tgReg)$('tgh').textContent=''},121000);
+}
+function tgDel(id){tg.chats=tg.chats.filter(c=>c.id!==id);tgSave();tgUI()}
+function tgWatch(){
+  return db.collection('orders').orderBy('createdAt','desc').limit(30).onSnapshot(async s=>{
+    for(const ch of s.docChanges()){
+      if(ch.type!=='added')continue;const o=ch.doc.data();
+      if(o.tgSent||!o.createdAt||!tg.token||!tg.chats.length)continue;
+      if(o.createdAt.toMillis()<tg.since||Date.now()-o.createdAt.toMillis()>86400000)continue;
+      try{
+        await ch.doc.ref.update({tgSent:true});
+        for(const c of tg.chats)await tgApi('sendMessage',{chat_id:c.id,text:tgText(o),parse_mode:'HTML',reply_markup:tgKb(ch.doc.id,o.status)});
+        log('הזמנה #'+o.number+' נשלחה לטלגרם');
+      }catch(e){log('שגיאת טלגרם: '+e.message)}
+    }
+  },e=>console.error(e));
+}
+async function tgPoll(){
+  if(tgPolling||!tg.token)return;tgPolling=true;
+  while(tg.token){
+    try{
+      const ups=await tgApi('getUpdates',{offset:tgOffset,timeout:25,allowed_updates:['message','callback_query']});
+      for(const u of ups){tgOffset=u.update_id+1;try{await tgHandle(u)}catch(e){log('שגיאה בטלגרם: '+e.message)}}
+    }catch(e){await sleep(5000)}
+  }
+  tgPolling=false;
+}
+async function tgHandle(u){
+  if(u.message){
+    const m=u.message,id=m.chat.id;if(!(m.text||'').startsWith('/start'))return;
+    if(tg.chats.some(c=>c.id===id))return tgApi('sendMessage',{chat_id:id,text:'✅ אתה כבר מחובר. הזמנות חדשות יגיעו לכאן.'});
+    if(Date.now()<tgReg){
+      tg.chats.push({id,name:[m.from.first_name,m.from.last_name].filter(Boolean).join(' ')||('משתמש '+id)});tgSave();tgUI();
+      log('נוסף משתמש טלגרם');return tgApi('sendMessage',{chat_id:id,text:'✅ נרשמת. הזמנות חדשות יגיעו לכאן, עם כפתורים לסטטוס ולהדפסה.'});
+    }
+    return tgApi('sendMessage',{chat_id:id,text:'⛔ אין הרשאה. יש לבקש מבעל העסק להוסיף אותך.'});
+  }
+  const q=u.callback_query;if(!q)return;
+  const cid=q.message.chat.id,ans=(t,a)=>tgApi('answerCallbackQuery',{callback_query_id:q.id,text:t,show_alert:!!a});
+  if(!tg.chats.some(c=>c.id===cid))return ans('אין הרשאה',true);
+  const [k,id,st]=String(q.data).split(':'),ref=db.doc('orders/'+id),snap=await ref.get();
+  if(!snap.exists)return ans('ההזמנה לא נמצאה');
+  if(k==='s'&&STN[st]){
+    await ref.update({status:st});const o={...snap.data(),status:st};
+    await tgApi('editMessageText',{chat_id:cid,message_id:q.message.message_id,text:tgText(o),parse_mode:'HTML',reply_markup:tgKb(id,st)}).catch(()=>{});
+    return ans('הסטטוס עודכן: '+STN[st]);
+  }
+  if(k==='p'){
+    const o=snap.data();
+    await db.collection('printJobs').add({orderId:id,number:o.number,name:o.name,phone:o.phone,addr:o.addr,notes:o.notes||'',items:o.items,customerCode:o.customerCode||'',dt:tgDate(o),status:'pending',createdAt:TS()});
+    return ans('נשלח להדפסה בקופה 🧾');
+  }
+}
+tgUI();
 </script></body></html>
