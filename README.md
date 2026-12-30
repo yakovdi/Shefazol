@@ -51,4 +51,4 @@
 4. להשאיר את החלון פתוח. להפעלה אוטומטית עם Windows: להעתיק קיצור של הקובץ לתיקייה `shell:startup`.
 
 ## תוכנת תחנת הדפסה (מומלץ)
-מורידים את `ShefaPrinterStation-Setup-*.exe` מדף ה-Releases (תג `station-v...`), מתקינים, פותחים, בוחרים את מדפסת הקופה ורוחב הנייר ולוחצים שמירה. אפשר לסמן הפעלה אוטומטית עם Windows.
+בונים את הקובץ פעם אחת: מעתיקים את `station/build-station.yml` לנתיב `.github/workflows/build-station.yml` בריפו, ואז ב-Actions מריצים Run workflow ומורידים את `ShefaPrinterStation` (קובץ ההתקנה). מתקינים, פותחים, בוחרים את מדפסת הקופה ורוחב הנייר ולוחצים שמירה. אפשר לסמן הפעלה אוטומטית עם Windows.

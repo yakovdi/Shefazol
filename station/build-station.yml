@@ -1,8 +1,8 @@
 name: Build printer station
 on:
+  workflow_dispatch:
   push:
     tags: ['station-v*']
-  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -17,6 +17,10 @@ jobs:
         working-directory: station
       - run: npm run dist
         working-directory: station
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShefaPrinterStation
+          path: station/dist/*.exe
       - uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
